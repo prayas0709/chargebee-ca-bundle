@@ -1,0 +1,38 @@
+--- a/chargebee/main.py
++++ b/chargebee/main.py
+@@ -4,6 +4,15 @@
+ import chargebee
+ from chargebee.environment import Environment
+ 
++try:
++    # certifi carries the same trust store requests already verifies against,
++    # and it is refreshed on release instead of being frozen in this package.
++    import certifi
++
++    _DEFAULT_CA_BUNDLE = certifi.where()
++except ImportError:  # pragma: no cover - air-gapped installs without certifi
++    _DEFAULT_CA_BUNDLE = os.path.join(os.path.dirname(__file__), "ssl", "ca-certs.crt")
++
+ 
+ @dataclass
+ class Chargebee:
+@@ -11,7 +20,7 @@
+     idempotency_header: str = "chargebee-idempotency-key"
+ 
+     verify_ca_certs: bool = True
+-    ca_cert_path = os.path.join(os.path.dirname(__file__), "ssl", "ca-certs.crt")
++    ca_cert_path = _DEFAULT_CA_BUNDLE
+ 
+     def __init__(
+         self,
+--- a/setup.py
++++ b/setup.py
+@@ -12,7 +12,7 @@
+ with open("README.md", "r") as file:
+     description = file.read()
+ 
+-requires = ["httpx"]
++requires = ["httpx", "certifi"]
+ 
+ setup(
+     name="chargebee",
